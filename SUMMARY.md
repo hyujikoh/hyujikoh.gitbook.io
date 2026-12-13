@@ -80,7 +80,7 @@
     * [WIL: 이번주 공부(4월 2주차)](study/wil/26-4-wil/wil-4-2.md)
   * [26년 5월 WIL](study/wil/26-5-wil/README.md)
     * [WIL: 이번주 공부(5월 4주차)](study/wil/26-5-wil/wil-5-4.md)
-  * [26년 6월 WIL](study/wil/26-6-wil.md)
+  * [26년 12월 WIL](study/wil/26-12-wil.md)
 * [📚 Book](study/book/README.md)
   * [개발 관련 책](study/book/undefined/README.md)
     * [🛠️ 과학적 관리법: 프레드릭 테일러](study/book/undefined/taylor-system.md)
