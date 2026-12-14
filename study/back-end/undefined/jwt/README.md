@@ -1,5 +1,7 @@
 ---
 description: JWT 에 대해 이해하고 공부를 위한 POST
+tags:
+  - auth
 ---
 
 # JWT🎫

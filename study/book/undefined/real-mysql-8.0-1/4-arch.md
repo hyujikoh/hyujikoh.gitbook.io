@@ -1,7 +1,7 @@
 ---
 tags:
+  - book
   - db
-  - study
 ---
 
 # 4장 아키텍처

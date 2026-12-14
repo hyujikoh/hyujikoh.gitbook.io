@@ -1,3 +1,9 @@
+---
+tags:
+  - wil
+  - concurrency
+---
+
 # WIL: 동시성을 잡기위한 Lock, Lock - Free
 
 기간 : 2025/11/16 \~ 2025/11/22

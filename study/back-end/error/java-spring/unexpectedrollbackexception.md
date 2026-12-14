@@ -2,6 +2,9 @@
 description: >-
   (2023-10-26) org.springframework.transaction.UnexpectedRollbackException:
   Transaction silently rolled back because it has been marked as rollback-only
+tags:
+  - spring
+  - troubleshooting
 ---
 
 # UnexpectedRollbackException 오류 해결

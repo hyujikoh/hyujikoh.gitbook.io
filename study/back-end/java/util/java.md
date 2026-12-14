@@ -1,3 +1,8 @@
+---
+tags:
+  - java
+---
+
 # Java 구글 드라이브 파일 링크를 통해 파일 다운로드
 
 {% hint style="info" %}

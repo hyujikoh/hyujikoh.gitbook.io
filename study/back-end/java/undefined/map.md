@@ -1,5 +1,8 @@
 ---
 description: Map 인터페이스 상속 받는 클래스 구현체들을 공부 및 정리
+tags:
+  - java
+  - performance
 ---
 
 # Map의 특성 및 성능

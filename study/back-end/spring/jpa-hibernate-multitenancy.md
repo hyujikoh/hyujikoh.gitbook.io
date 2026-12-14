@@ -1,3 +1,10 @@
+---
+tags:
+  - spring
+  - jpa
+  - multi-tenancy
+---
+
 # JPA/Hibernate MultiTenancy 활용한 다중 스키마 지원 아키텍처 구현
 
 ### 개요 <a href="#undefined" id="undefined"></a>

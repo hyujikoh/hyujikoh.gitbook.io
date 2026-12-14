@@ -1,3 +1,9 @@
+---
+tags:
+  - book
+  - test
+---
+
 # 들어가기 앞서
 
 {% hint style="info" %}

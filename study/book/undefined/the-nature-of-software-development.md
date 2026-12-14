@@ -1,3 +1,9 @@
+---
+tags:
+  - book
+  - collaboration
+---
+
 # ⛰️ the nature of software development
 
 ### 나에게 가장 소중한 것은 어떤 것일까

@@ -1,5 +1,8 @@
 ---
 description: 해당 포스트는 ELK 를 구축하고 실제 서버로 올리기 까지 과정을 공유 및 기록하기 위한 과정을 작성하기위해 작성하였습니다.
+tags:
+  - monitoring
+  - infra
 ---
 
 # 👓 ELK

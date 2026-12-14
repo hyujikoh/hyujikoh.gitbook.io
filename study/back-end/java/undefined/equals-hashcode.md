@@ -1,3 +1,8 @@
+---
+tags:
+  - java
+---
+
 # equals , hashCode 란?
 
 ## 들어가기전에..

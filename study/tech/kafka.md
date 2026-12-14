@@ -1,3 +1,9 @@
+---
+tags:
+  - kafka
+  - event-driven
+---
+
 # Kafka 이벤트 파이프라인 구축: 로컬 이벤트에서 글로벌로
 
 ## 이 글을 작성하게된 이유: <a href="#undefined" id="undefined"></a>

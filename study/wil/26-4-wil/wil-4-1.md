@@ -1,3 +1,11 @@
+---
+tags:
+  - wil
+  - architecture
+  - monitoring
+  - gc
+---
+
 # WIL: 이번주 공부(4월 1주차)
 
 ## WIL: 이번주 공부 (4월 1주차)

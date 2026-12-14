@@ -1,3 +1,9 @@
+---
+tags:
+  - auth
+  - spring
+---
+
 # JWT with Java Spring 프로젝트 만들기(1) 토큰 생성
 
 간단한 프로젝트로 진행할 예정이기 때문에 현재 spec 은 다음과 같이 구축하였다.

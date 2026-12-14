@@ -1,5 +1,7 @@
 ---
 description: java에서 문자열을 처리하기 위해 사용되는 3개의 특징과 차이점에 대해 공부
+tags:
+  - java
 ---
 
 # StringBuilder, StringBuffer, String 특성
