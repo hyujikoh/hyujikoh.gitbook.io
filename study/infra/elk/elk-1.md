@@ -1,5 +1,8 @@
 ---
 description: docker network 를 이용해 구성한 ELK 클러스터 입니다.
+tags:
+  - monitoring
+  - infra
 ---
 
 # ELK 구축 (1) - APM Agent 이용한 모니터링

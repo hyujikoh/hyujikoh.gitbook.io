@@ -1,3 +1,9 @@
+---
+tags:
+  - review
+  - spring
+---
+
 # Spring Camp 2026 참석 후기
 
 > TL;DR : AI는 사람을 줄이지 않으며, '사람이 하는 일'의 무게중심을 옮긴다

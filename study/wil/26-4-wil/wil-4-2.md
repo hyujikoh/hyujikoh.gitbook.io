@@ -1,3 +1,9 @@
+---
+tags:
+  - wil
+  - jvm
+---
+
 # WIL: 이번주 공부(4월 2주차)
 
 TL;WR JVM Non-Heap 4개 영역(Metaspace, Direct Memory, Code Cache, Thread Stacks)을 우리 서비스 코드베이스 기반으로 전수 분석하고 블로그 4편을 작성했다. 동시에 개인 권한(UserPermission) 기능의 백엔드 5 Phase 구현 + Figma 디자인 기반 프론트엔드 구현을 진행했다.

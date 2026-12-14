@@ -1,3 +1,11 @@
+---
+tags:
+  - wil
+  - ci-cd
+  - infra
+  - kubernetes
+---
+
 # WIL: 이번주 공부 (2월 4주차)
 
 ### TL; WR

@@ -1,3 +1,9 @@
+---
+tags:
+  - wil
+  - ai-tools
+---
+
 # WIL: Claude Code 적용
 
 이번주 공부 기간 : 26/01/05 \~ 26/01/11

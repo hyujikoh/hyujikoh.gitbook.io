@@ -2,6 +2,9 @@
 description: >-
   (2024-02-15) "Content-Type 'application/x-www-form-urlencoded;charset=UTF-8'
   is not supported"
+tags:
+  - spring
+  - troubleshooting
 ---
 
 # HttpMediaTypeNotSupportedException 오류 해결

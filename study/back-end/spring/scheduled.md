@@ -1,3 +1,9 @@
+---
+tags:
+  - spring
+  - concurrency
+---
+
 # @Scheduled 스레드 테스트
 
 ## 작성하게 된 이유..

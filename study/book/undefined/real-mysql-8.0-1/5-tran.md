@@ -1,7 +1,8 @@
 ---
 tags:
+  - book
   - db
-  - study
+  - concurrency
 ---
 
 # 5장 트랜잭션과 잠금

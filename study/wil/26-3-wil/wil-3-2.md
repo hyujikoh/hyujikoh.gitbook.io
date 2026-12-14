@@ -1,3 +1,11 @@
+---
+tags:
+  - wil
+  - db
+  - caching
+  - monitoring
+---
+
 # WIL: 이번주 공부 (3월 2주차)
 
 > TL;WR 쿼리 모니터링 통합, 2계층 캐싱 PR 리뷰 반영, MySQL EXPLAIN 분석, 에러 응답 구조 리팩토링까지 -- 코드 품질과 성능 양쪽을 동시에 개선한 한 주였다.

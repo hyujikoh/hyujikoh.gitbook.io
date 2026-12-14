@@ -1,5 +1,8 @@
 ---
 description: for 문과 Stream 의 각기 장단점에 대해 이해하기 위해 작성한 글
+tags:
+  - java
+  - performance
 ---
 
 # for문과 Stream의 성능

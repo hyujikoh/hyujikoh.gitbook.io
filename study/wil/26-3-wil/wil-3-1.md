@@ -1,3 +1,11 @@
+---
+tags:
+  - wil
+  - monitoring
+  - spring
+  - multi-tenancy
+---
+
 # WIL: 이번주 공부 (3월 1주차)
 
 > TL;WR Prometheus + Loki + Grafana 모니터링 스택을 Docker Compose와 AKS에 도입하면서, Spring Security child context 문제, ThreadLocal 타이밍 문제, 이벤트 기반 메트릭 분리까지 — 보이지 않던 서비스에 눈을 달아주는 한 주였다.

@@ -17,6 +17,8 @@ layout:
     visible: true
   actions:
     visible: true
+tags:
+  - review
 ---
 
 # 🏃‍♂️ 러너스 하이와 나의 이야기: 토스 러너스하이 1기를 돌아보며

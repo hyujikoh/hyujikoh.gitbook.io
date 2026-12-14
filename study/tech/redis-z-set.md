@@ -1,3 +1,8 @@
+---
+tags:
+  - redis
+---
+
 # 적절한 상황에 적절한 도구 사용 (Redis ZSET)
 
 ## 서론. 이 글을 작성하게 된 이유 <a href="#undefined" id="undefined"></a>

@@ -3,6 +3,9 @@ description: >-
   (2023-10-16) UnHandled Exception
   org.springframework.http.converter.HttpMessageConversionException: Type
   definition error 해결
+tags:
+  - spring
+  - troubleshooting
 ---
 
 # HttpMessageConversionException 오류 해결
