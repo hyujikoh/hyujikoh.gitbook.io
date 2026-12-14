@@ -4,11 +4,13 @@
 
 ## Study
 
+## Troubleshooting
+
+* [Page 1](troubleshooting/page-1.md)
+
 ## Engineering
 
 ## WIL
-
-* [Page 1](wil/page-1.md)
 
 ## Book
 
