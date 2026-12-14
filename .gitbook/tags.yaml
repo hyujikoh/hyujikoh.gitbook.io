@@ -1,24 +1,15 @@
 - tag: jvm
   label: JVM
   color: purple
-- tag: metaspace
-  label: metaspace
 - tag: wil
   label: WIL
   color: blue
 - tag: monitoring
   label: Observability
   color: violet
-- tag: grafana
-  label: grafana
-- tag: loki
-  label: loki
 - tag: db
   label: DB
   color: blue
-- tag: study
-  label: STUDY
-  color: green
 - tag: java
   label: Java
   color: orange
