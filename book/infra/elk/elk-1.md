@@ -11,9 +11,7 @@ tags:
 
 우선 모의 환경으로 로컬 PC 안에 ELK 를 구축하고, 그 안에 APM 에이전트를 붙인 Application 모니터링을 하는 시나리오로 구축할 예정 입니다.
 
-
-
-여기서 다룬 예제 및 코드는 아래 포스트를 참고 및 기반으로 작성하였습니다.&#x20;
+여기서 다룬 예제 및 코드는 아래 포스트를 참고 및 기반으로 작성하였습니다.
 
 {% embed url="https://www.elastic.co/kr/blog/getting-started-with-the-elastic-stack-and-docker-compose-part-2" %}
 
@@ -31,17 +29,13 @@ Java webapp Repo : [https://github.com/hyujikoh/UrlToKeyProject](https://github.
 
 Spring version : 3.2.4
 
-
-
 ### 구성도
 
 <figure><img src="../../../.gitbook/assets/Screenshot_2023-10-10_at_9.10.39_AM.png" alt=""><figcaption><p>출처 : <a href="https://www.elastic.co/kr/blog/getting-started-with-the-elastic-stack-and-docker-compose-part-2">https://www.elastic.co/kr/blog/getting-started-with-the-elastic-stack-and-docker-compose-part-2</a></p></figcaption></figure>
 
-
-
 ### ELK Compose.yml 파일
 
-각 elk 컨테이너를 생성하기 위한  `compose.ym`l 은 다음과 같다.
+각 elk 컨테이너를 생성하기 위한 `compose.ym`l 은 다음과 같다.
 
 <details>
 
@@ -350,13 +344,7 @@ services:
       - 9000:9000
 ```
 
-
-
 </details>
-
-
-
-
 
 ## 본문
 
@@ -410,7 +398,7 @@ ELK repo 에서 가장 좋았던 부분은 다음과 같았습니다.
 
 이렇게 docker compose 를 이용해 컨테이너들은 다음과 같이 생성 되었습니다.
 
-<figure><img src="../../../.gitbook/assets/image (8).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../../.gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
 
 정상적으로 통신이 되었는지 확인을 하기 위해
 
@@ -418,13 +406,9 @@ ELK repo 에서 가장 좋았던 부분은 다음과 같았습니다.
 
 <figure><img src="../../../.gitbook/assets/image (9).png" alt=""><figcaption></figcaption></figure>
 
-
-
 정상적으로 접속이 된걸 확인하면 `.env` 파일에 있던 패스워드를 이용해 로그인을 진행합니다.
 
 <figure><img src="../../../.gitbook/assets/image (10).png" alt=""><figcaption></figcaption></figure>
-
-
 
 ### Fleet 서버 출력 재구성, 인증서 추가
 
@@ -443,12 +427,10 @@ Fleet 서버 컨테이너 로그를 확인했을때 다음과 같은 오류가 �
 
 이를 위해 Fleet 서버에 몇가지 업데이트를 진행해야합니다.
 
-
-
 1. 출력 설정 수정\
-   setting - Outputs 의 설정을 수정 합니다.&#x20;
+   setting - Outputs 의 설정을 수정 합니다.
 
-<figure><img src="../../../.gitbook/assets/image (13).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../../.gitbook/assets/image (12).png" alt=""><figcaption></figcaption></figure>
 
 2. CA 인증서 및 지문 추가\
    인증서 와 지문을 가져오기 위해 로컬 pc 에서 shell 명령어로 다음과 같이 입력 합니다.
@@ -471,8 +453,6 @@ docker cp es-cluster-es01-1:/usr/share/elasticsearch/config/certs/ca/ca.crt /tmp
 
 <figure><img src="../../../.gitbook/assets/image (17).png" alt=""><figcaption></figcaption></figure>
 
-
-
 ### APM 서비스 APP 모니터링
 
 APM 을 통해 다음과 같이 에이전트를 통해 모니터링되는 서비스를 확인할 수 있다.
@@ -483,8 +463,6 @@ APM 을 통해 다음과 같이 에이전트를 통해 모니터링되는 서비
 
 <figure><img src="../../../.gitbook/assets/image (84).png" alt=""><figcaption></figcaption></figure>
 
-
-
 ## 후기
 
 현재까지 진행한내용은 다음과 같다
@@ -492,22 +470,15 @@ APM 을 통해 다음과 같이 에이전트를 통해 모니터링되는 서비
 * docker compose 를 이용하여, ELK 를 구축
 * 동일한 컨테이너 네트워크 영역에 demo application 을 생성함으로 APM 모니터링 성공
 
-사실 지금 방식이전에 레퍼런스와 문서를 참고하여 ELK 설치를 진행하고 실행해봤지만 \
-안되는게 많아서 삭체 후 재설치를 무한 반복했다.&#x20;
+사실 지금 방식이전에 레퍼런스와 문서를 참고하여 ELK 설치를 진행하고 실행해봤지만\
+안되는게 많아서 삭체 후 재설치를 무한 반복했다.
 
 그런 와중에 elastic 블로그에서 제공한 문서를 통해 간단하게 구현에 성공하였다.
 
 다음 글에서는 ELK 클러스터와 다른 네트워크 영역에 있는 application 을 모니터링하는 방법에 대해 진행해보기로 하겠다.
-
-
-
-
-
-
 
 ## 참고자료
 
 {% embed url="https://www.elastic.co/kr/blog/getting-started-with-the-elastic-stack-and-docker-compose" %}
 
 {% embed url="https://www.elastic.co/kr/blog/getting-started-with-the-elastic-stack-and-docker-compose-part-2" %}
-
