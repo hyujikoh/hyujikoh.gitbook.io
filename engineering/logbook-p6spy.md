@@ -6,48 +6,48 @@ tags:
 
 # 어플리케이션 로그, 줄여야 보인다: Logbook과 P6Spy 리팩토링으로 로그 정리
 
-> TL;DR 로그는 많다고 좋은게 아니라, 내가 모니터링 하고 관리하는데 필수적인 로그들만 구성하고 그걸 판단하는 명확한 기준을 세워야 한다 이해했습니다.
+> TL;DR 로그는 많다고 좋은 게 아니라, 모니터링하고 관리하는 데 꼭 필요한 로그만 남기고 그걸 판단할 명확한 기준을 세워야 한다는 걸 배웠습니다.
 
-## 서론 : 이 글을 작성하게된 이유
+## 서론: 이 글을 작성하게 된 이유
 
-서비스의 로깅 정책운 처음 개발을 시작할 때부터 지금까지 명확한 해답을 찾지 못했습니다. \
-그나마 경험이 쌓이고 이리저리 좋은 오픈소스를 하나하나 붙여가면서 모니터링을 용이하게 구축하도록 노력했습니다.
+서비스의 로깅 정책은 처음 개발을 시작할 때부터 지금까지 명확한 해답을 찾지 못했습니다. \
+그나마 경험이 쌓이면서 좋은 오픈소스를 하나씩 붙여 가며 모니터링하기 쉬운 구조를 만들려고 노력했습니다.
 
-오늘 소개할 서비스의 HTTP 요청/응답은 LogBook 을 이용해 관리하고, \
-어플리케이션에서 실행되는 쿼리 로깅은 P6Spy 가 각각 책임을 갖도록 구성 하였고, \
-각 ThreadLocal 에 상관관계 ID 를 부여함으로 스레드 별로 로그를 추척 할 수 있게 구성하였습니다.
+오늘 소개할 서비스는 HTTP 요청/응답을 Logbook으로 관리하고, \
+어플리케이션에서 실행되는 쿼리 로깅은 P6Spy가 맡도록 구성했습니다. \
+그리고 ThreadLocal에 상관관계 ID를 부여해 스레드별로 로그를 추적할 수 있게 했습니다.
 
 **정보는 최대한 많이 남겨두는 게 좋다**고 생각했습니다.\
 장애가 발생했을 때 로그가 부족해서 원인을 못 찾는 것보다는, \
 많이 남겨두고 나중에 필요한 걸 찾아보는 편이 낫다고 판단했기 때문입니다.
 
-그런데 서비스 사용자가 늘어나고 트래픽이 비대해지면서, 불필요한 로그가 눈에 들어오기 시작했습니다. \
-하물며 굳이 기록 하지 않아도 되는 Swagger UI 리소스 요청/응답 로그가 수십 줄씩 쌓이고, \
+그런데 서비스 사용자가 늘고 트래픽이 커지면서, 불필요한 로그가 눈에 들어오기 시작했습니다. \
+굳이 기록하지 않아도 되는 Swagger UI 리소스 요청/응답 로그가 수십 줄씩 쌓이고, \
 단순 조회 API의 SELECT 쿼리가 로그의 대부분을 차지했습니다. \
 아무리 상관관계 ID로 스레드를 구분할 수 있다 해도, 정작 봐야 할 로그가 잡음에 파묻혀 보이지 않았습니다.&#x20;
 
-**로그는 많을수록 좋은 게 아니라, 필요한 것만 남아 있어도 충분한거라 생각합니다..**
+**로그는 많을수록 좋은 게 아니라, 필요한 것만 남아 있으면 충분하다고 생각합니다.**
 
-이번 글은 기술 부채로 남겨놨던 로그 정책을 개선하고 \
-그 과정에서 해결했던 문제들을 공유하고자 합니다.
+이번 글에서는 기술 부채로 남겨 뒀던 로그 정책을 개선하면서 \
+해결한 문제들을 공유하려 합니다.
 
-글은 다음과 같이 구성하였습니다.
+글은 다음과 같이 구성했습니다.
 
 * Hibernate SQL과 P6Spy가 중복 출력되는 구조를 정리한 과정
 * 프로필별(개발/운영) 로깅 전략을 어떻게 나눴는가
 * Logbook에서 URL 패턴과 HTTP 메서드를 필터링한 방법
 * P6Spy에서 불필요한 쿼리를 제외하려다 4번 실패하고, 결국 성공한 과정
 
-**최종 목적은 "왜 이렇게 판단했고, 어디서 막혔고, 어떻게 풀었는지"** 그 고민의 과정을 담으려 했습니다.
+왜 그렇게 판단했고, 어디서 막혔고, 어떻게 풀었는지 고민한 과정을 담으려 했습니다.
 
 
 
 ## 중복 쿼리: Hibernate SQL과 P6Spy
 
-운영 서버에서  일부 설정 오류로 Hibernate SQL 과 P6Spy 둘다 활성화가 되어있어서 \
-중복 쿼리가 2번이나 발생하는 상황이 발생하였습니다.
+운영 서버에서 일부 설정 오류로 Hibernate SQL과 P6Spy가 둘 다 활성화되어 있어서, \
+같은 쿼리가 로그에 두 번씩 찍히고 있었습니다.
 
-로그는 아래와 같은 형식으로 연속으로 발생하였습니다.&#x20;
+로그는 아래와 같은 형식으로 연달아 출력되었습니다.&#x20;
 
 <pre class="language-log"><code class="lang-log"><strong>// Hibernate SQL (org.hibernate.SQL=DEBUG)
 </strong>Hibernate:
@@ -60,10 +60,10 @@ tags:
 
 </code></pre>
 
-&#x20;같은 쿼리이지만 실제 다른 출력형태를 가지고 있었습니다.&#x20;
+&#x20;같은 쿼리인데 출력 형태가 달랐습니다.&#x20;
 
-Hibernate는 \`?\`로 파라미터를 표시하고, P6Spy는 실제 값 \`42\`가 바인딩된 완성된 SQL을 보여줍니다. \
-왜 이런 차이가 발생하는지 이해하기 위해, 두 도구가 SQL을 캡처하는 위치를 파악 했습니다.
+Hibernate는 `?`로 파라미터를 표시하고, P6Spy는 실제 값 `42`가 바인딩된 완성된 SQL을 보여줍니다. \
+왜 이런 차이가 생기는지 이해하려고, 두 도구가 SQL을 캡처하는 위치를 확인했습니다.
 
 <figure><img src="../../.gitbook/assets/image (2).png" alt=""><figcaption></figcaption></figure>
 
@@ -77,12 +77,12 @@ Hibernate는 \`?\`로 파라미터를 표시하고, P6Spy는 실제 값 \`42\`�
 
 <table><thead><tr><th width="151">구분</th><th width="241" align="center">Hibernate SQL</th><th width="346" align="center">P6Spy</th></tr></thead><tbody><tr><td>파라미터 바인딩</td><td align="center"><code>?</code> 표시 (별도 TRACE 설정 필요)</td><td align="center">실제 값이 바인딩된 완성 SQL</td></tr><tr><td>대상 범위</td><td align="center">Hibernate가 생성한 SQL만</td><td align="center">MyBatis, Native Query 등 JDBC 전체</td></tr><tr><td>실행 시간</td><td align="center">미제공</td><td align="center">쿼리별 실행 시간(ms) 측정</td></tr><tr><td>커넥션 정보</td><td align="center">미제공</td><td align="center">커넥션 ID, 카테고리 포함</td></tr><tr><td>로그 레벨</td><td align="center"><code>DEBUG</code></td><td align="center"><code>INFO</code></td></tr><tr><td>설정 방법</td><td align="center"><code>logging.level.org.hibernate.SQL</code></td><td align="center">의존성 추가만으로 자동 활성화</td></tr></tbody></table>
 
-여기서 주목할 점은 **로그 레벨 차이**입니다.
+두 도구는 **로그 레벨**도 다릅니다.
 
 Hibernate SQL은 `DEBUG` 레벨로 출력하고, P6Spy는 `INFO` 레벨로 출력합니다. \
 운영 환경에서 root 로그 레벨이 `INFO`라면, Hibernate SQL(`DEBUG`)은 자동으로 안 보이지만 \
 P6Spy(`INFO`)는 그대로 출력됩니다. \
-즉 "운영에서는 Hibernate SQL이 안 보이니까 괜찮다"고 넘어갈 수 있지만, \
+그래서 "운영에서는 Hibernate SQL이 안 보이니까 괜찮다"고 넘어가기 쉽지만, \
 **P6Spy는 별도로 꺼주지 않으면 운영에서도 모든 SQL을 로깅**하게 됩니다.
 
 #### P6Spy가 Hibernate SQL의 상위 호환인가?
@@ -91,13 +91,13 @@ P6Spy(`INFO`)는 그대로 출력됩니다. \
 바인딩 파라미터와 실행 시간까지 추가로 제공합니다. \
 여기에 더해 MyBatis나 Native Query처럼 Hibernate를 거치지 않는 SQL까지 캡처합니다.
 
-다만 트레이드오프가 있습니다. P6Spy는 DataSource를 프록시로 래핑하는 방식이기 때문에, **로그를 출력하지 않더라도 프록시 오버헤드는 존재**합니다. 모든 SQL이 프록시 레이어를 한 번 더 거치게 되는 것입니다. 개발 환경에서는 무시해도 될 수준이지만, 운영 환경에서는 로그 레벨을 높이는 것만으로는 부족하고, 프록시 자체를 비활성화하는 것이 맞다고 판단했습니다.
+다만 트레이드오프가 있습니다. P6Spy는 DataSource를 프록시로 래핑하는 방식이라, **로그를 출력하지 않더라도 프록시 오버헤드는 남습니다**. 모든 SQL이 프록시 레이어를 한 번 더 거치기 때문입니다. 개발 환경에서는 무시해도 될 수준이지만, 운영 환경에서는 로그 레벨을 높이는 것만으로는 부족하고 프록시 자체를 비활성화해야 한다고 판단했습니다.
 
 #### Hibernate SQL은 끄고, P6Spy로 통합
 
-대부분의 레퍼런스에서도 Hibernate SQL은 운영에서 사용하지 말라고 권장하였기 때문에. P6Spy 하나로 통합하고, Hibernate SQL 로깅은 전체 프로필에서 `warn`으로 올려 비활성화했습니다.&#x20;
+대부분의 레퍼런스에서도 운영에서는 Hibernate SQL 로깅을 쓰지 말라고 권장하기 때문에, P6Spy 하나로 통합하고 Hibernate SQL 로깅은 전체 프로필에서 `warn`으로 올려 비활성화했습니다.&#x20;
 
-실제 프로필별 로깅 전략은 다음과 같이 정리하였습니다.
+프로필별 로깅 전략은 다음과 같이 정리했습니다.
 
 * **Hibernate SQL**: 전체 프로필에서 `warn`으로 비활성화
 * **P6Spy**: 개발 환경에서만 활성화, 운영 환경에서는 `enable-logging: false`로 비활성화
@@ -117,17 +117,17 @@ decorator:
 
 운영 환경에서 로그 레벨만 올리지 않고 `enable-logging: false`를 사용한 이유는 다음과 같습니다.
 
-* 로그 레벨을 올리면 출력은 막을 수 있지만, `p6spy-spring-boot-starter`가 DataSource를 `P6DataSource`로 Wrapping 하는 것까지는 막지 못합니다.&#x20;
-* 그렇게 되면 모든 SQL이 프록시 레이어를 거치는 오버헤드가 그대로 남기 때문에, \
-  이를 위해 설정한  `enable-logging: false` 설정은 이 래핑 자체를 하지 않도록 해줍니다.
+* 로그 레벨을 올리면 출력은 막을 수 있지만, `p6spy-spring-boot-starter`가 DataSource를 `P6DataSource`로 래핑하는 것까지는 막지 못합니다.&#x20;
+* 그러면 모든 SQL이 프록시 레이어를 거치는 오버헤드가 그대로 남습니다. \
+  `enable-logging: false`는 이 래핑 자체를 하지 않도록 해 줍니다.
 
 정리하면 다음과 같습니다.
 
 <table><thead><tr><th width="113">프로필</th><th align="center">Hibernate SQL</th><th align="center">P6Spy</th><th>SQL 출력</th></tr></thead><tbody><tr><td> dev</td><td align="center">OFF (<code>warn</code>)</td><td align="center">ON</td><td>P6Spy만 (바인딩된 완성 SQL)</td></tr><tr><td>prod</td><td align="center">OFF (<code>warn</code>)</td><td align="center"><strong>OFF</strong></td><td>SQL 로그 없음, 프록시 오버헤드 없음</td></tr></tbody></table>
 
-## Logbook 기반 HTTP 로깅 개선 — URL 제외가 동작하지 않았던 이유
+## Logbook 기반 HTTP 로깅 개선: URL 제외가 동작하지 않았던 이유
 
-다음 HTTP 로깅 개선에 대해 설명을 드리기 전 프로젝트에서 사용중인 logbook 에 대해서 설명드리겠습니다.
+HTTP 로깅 개선 과정을 설명하기 전에, 프로젝트에서 사용 중인 Logbook부터 소개하겠습니다.
 
 #### Logbook이란
 
@@ -156,15 +156,15 @@ public class LogbookConfig {
 }
 ```
 
-`NOT_LOGGING_URIS`에 정의된 URI은 로깅에서 제외하고, \
+`NOT_LOGGING_URIS`에 정의된 URI는 로깅에서 제외하고, \
 나머지 요청에 대해 JSON body를 포맷팅해서 기록하는 구조입니다. \
 앞서 소개한 상관관계 ID와 함께 사용하면, \
 특정 요청이 어떤 body로 들어와서 어떤 응답을 내려줬는지 스레드 단위로 추적할 수 있습니다.
 
-문제는 모든 http 요청과 응답을 이미 `NOT_LOGGING_URIS`  로 제외 설정은 해놨다고 생각했지만. \
-불필요한 요청과 응답이 계속해서 로깅 되는것이 확인되었습니다.
+그런데 불필요한 요청은 이미 `NOT_LOGGING_URIS`로 제외해 뒀다고 생각했는데도, \
+불필요한 요청과 응답이 계속 로깅되고 있었습니다.
 
-이 문제를 해결하기 위해 설정 파일을 다시 한번 확인 해봤습니다.
+그래서 설정 코드를 다시 확인해 봤습니다.
 
 기존 코드를 열어보니 Swagger UI의 리소스를 **개별 파일 단위로 20개** 나열하고 있었습니다.
 
@@ -208,7 +208,7 @@ public static final String SWAGGER_API_DOCS_GENERATED_API = SWAGGER_API_DOCS + "
 
 즉 `/swagger-ui/**`로 작성하면 `/swagger-ui` 하위의 모든 경로가 한 줄로 매칭됩니다.
 
-#### glob 패턴 으로 구조 수정
+#### glob 패턴으로 구조 수정
 
 ```java
 // 수정 전 - 20개 개별 파일 나열
@@ -230,7 +230,7 @@ public static final String[] NOT_LOGGING_URIS = {
 };
 ```
 
-20개를 나열해도 빠지는 것이 있었는데, glob 패턴 5개로 줄이니 오히려 누락 없이 전부 매칭되었습니다.
+20개를 나열해도 빠지는 리소스가 있었는데, glob 패턴 5개로 줄이니 오히려 누락 없이 전부 매칭되었습니다.
 
 #### GET 요청 제외
 
@@ -259,22 +259,22 @@ public Logbook logbook() {
 
 #### HTTP 필터링과 SQL 필터링은 독립적이다
 
-여기서 한 가지 짚고 넘어갈 점이 있습니다. Logbook에서 GET 요청을 제외해도, 그 GET 요청이 트리거한 SQL 쿼리는 P6Spy에서 그대로 출력됩니다. 둘은 완전히 다른 계층에서 동작하기 때문입니다.
+Logbook에서 GET 요청을 제외해도, 그 GET 요청이 실행한 SQL 쿼리는 P6Spy에서 그대로 출력됩니다. 둘은 완전히 다른 계층에서 동작하기 때문입니다.
 
 <figure><img src="../../.gitbook/assets/image (1).png" alt=""><figcaption></figcaption></figure>
 
 Logbook은 HTTP 계층, P6Spy는 JDBC 계층입니다. \
-서로의 필터링 설정은 영향을 주지 않기 때문에 추가적인 작업이 필요했습니다.
+한쪽의 필터링 설정이 다른 쪽에 영향을 주지 않기 때문에 SQL 쪽에도 별도 작업이 필요했습니다.
 
-## P6Spy 쿼리 필터링 — 4번의 실패와 1번의 성공
+## P6Spy 쿼리 필터링: 4번의 실패와 1번의 성공
 
 Logbook에서 GET 요청을 제외하니 HTTP 로그는 깔끔해졌습니다. \
 하지만 어플리케이션 로그에는 여전히 P6Spy의 SELECT 쿼리가 끊임없이 쏟아지고 있었습니다. \
-이전 챕터에서 정리한 것처럼, HTTP 계층의 필터링은 JDBC 계층에 영향을 주지 않기 때문입니다.
+앞에서 정리한 것처럼, HTTP 계층의 필터링은 JDBC 계층에 영향을 주지 않기 때문입니다.
 
 개발 환경에서 확인하고 싶은 SQL은 데이터를 변경하는 INSERT, UPDATE, DELETE입니다. \
-SELECT는 대부분 정상 동작을 확인하는 용도이고, 문제가 생겼을 때는 N+1이나 슬로우 쿼리를 분석하면 됐기때문에. \
-P6Spy에서 SELECT만 걸러낼 수 있을까를 목적으로 진행하였습니다.
+SELECT는 대부분 정상 동작을 확인하는 용도이고, 문제가 생기면 N+1이나 슬로우 쿼리를 따로 분석하면 됐기 때문입니다. \
+그래서 P6Spy에서 SELECT만 걸러 내는 것을 목표로 잡았습니다.
 
 #### 시도 1: formatMessage에서 빈 문자열 반환
 
@@ -292,7 +292,7 @@ public String formatMessage(int connectionId, String now, long elapsed,
 }
 ```
 
-좋은 시도라고 생각했지만, 포맷터가 출력할 내용이 없으면 로그도 안 남을 거라고 생각했습니다.
+포맷터가 출력할 내용이 없으면 로그도 남지 않을 거라고 생각했습니다.
 
 **결과: 실패.** 빈 로그 라인이 끊임없이 출력되었습니다.
 
@@ -305,12 +305,12 @@ public String formatMessage(int connectionId, String now, long elapsed,
 P6Spy 내부의 `FormattedLogger.logSQL()`이 `formatMessage`의 반환값과 무관하게\
 &#x20;`logText()`를 무조건 호출하고 있었습니다. 빈 문자열이든 null이든, 로깅 파이프라인 자체는 실행됩니다.
 
-**그렇다면 아예** formatMessage 자체가 실행되지 않되게 상위 메소드를 적용하면 되지 않을까 싶었습니다.
+그렇다면 빈 메시지가 실제로 출력되는 단계에서 막으면 되지 않을까 싶었습니다.
 
 #### 시도 2: 커스텀 Appender로 빈 메시지 차단
 
-`formatMessage` 아래가 안 된다면, 그 위의 Appender 레벨에서 잡으면 되지 않을까라는 생각으로, \
-`Slf4JLogger`를 상속한 커스텀 로거를 만들어, `logText()`에서 빈 메시지를 스킵하는 방식을 시도했습니다.
+`formatMessage`에서 막을 수 없다면, 그 결과를 받아 출력하는 Appender에서 걸러 보기로 했습니다. \
+`Slf4JLogger`를 상속한 커스텀 로거를 만들고, `logText()`에서 빈 메시지를 건너뛰는 방식입니다.
 
 ```java
 public class P6SpyCustomLogger extends Slf4JLogger {
@@ -334,13 +334,13 @@ public void setLogMessageFormat() {
 }
 ```
 
-**결과적으로** 여전히 빈 로그가 출력되었습니다.
+**결과: 실패.** 여전히 빈 로그가 출력되었습니다.
 
-원인을 추적하기 위해 `p6spy-spring-boot-starter`의 `P6SpyConfiguration` 클래스를\
+원인을 추적하려고 `p6spy-spring-boot-starter`의 `P6SpyConfiguration` 클래스를\
 &#x20;`javap -c -p`로 디컴파일했습니다. `init()` 메서드에 `@PostConstruct`가 붙어 있었고, 내부에서 `P6ModuleManager.getInstance().reload()`를 호출하고 있었습니다. \
 이 `reload()`가 실행되면 P6SpyOptions의 직접 설정값이 초기화됩니다.
 
-문제는 **실행 순서**였습니다. 커스텀 Config의 `@PostConstruct`와 `P6SpyConfiguration`의 `@PostConstruct` 중 어느 것이 먼저 실행될지 보장되지 않고, 설령 먼저 실행되더라도 이후의 `reload()`가 설정을 덮어씌웁니다.
+문제는 **실행 순서**였습니다. 커스텀 Config의 `@PostConstruct`와 `P6SpyConfiguration`의 `@PostConstruct` 중 어느 것이 먼저 실행될지 보장되지 않고, 설령 먼저 실행되더라도 이후의 `reload()`가 설정을 덮어씁니다.
 
 **2-2) yml `custom-appender-class` 설정으로 등록**
 
@@ -353,7 +353,7 @@ decorator:
 ```
 
 이 방식은 `P6SpyConfiguration.init()`가 yml 값을 읽어서 `System.setProperty("p6spy.config.appender", ...)`로 설정한 뒤 `reload()`를 호출합니다. \
-커스텀 Appender가 정상적으로 등록되기는 했지만, 여전히 빈 로그가 출력되었습니다.
+**결과: 실패.** 커스텀 Appender가 정상적으로 등록되기는 했지만, 여전히 빈 로그가 출력되었습니다.
 
 바이트코드를 다시 추적해보니, 문제는 Appender가 아니라 그 이전 단계에 있었습니다.\
 P6Spy의 `FormattedLogger`는 `logSQL()` 내부에서 `formatMessage`를 호출하고, \
@@ -375,18 +375,18 @@ decorator:
 ```
 
 `sqlexpression`은 P6Spy가 `formatMessage` 호출 이전에 SQL 문자열을 정규식으로 체크하는 필터입니다. \
-매칭되지 않는 SQL은 로깅 파이프라인에 아예 진입하지 않다고 가정하고 테스트를 해봤습니다.
+매칭되지 않는 SQL은 로깅 파이프라인에 아예 들어가지 않을 거라고 예상하고 테스트해 봤습니다.
 
-**결과적으로** SELECT 쿼리가 필터링 없이 그대로 출력되었습니다.
+**결과: 실패.** SELECT 쿼리가 걸러지지 않고 그대로 출력되었습니다.
 
 `P6SpyConfiguration.init()`의 바이트코드를 다시 확인했지만, \
 yml의 `log-filter.pattern` 값이 `System.setProperty("p6spy.config.filter", "true")`와 `System.setProperty("p6spy.config.sqlexpression", pattern)`으로 정상 변환되는 것을 확인할 수 있었습니다. 그런데도 동작하지 않았습니다.&#x20;
 
 Spring Boot의 `Pattern` 타입 바인딩 과정에서 정규식이 변형되거나, 시스템 프로퍼티 설정과 `reload()` 사이의 타이밍 문제로 추정했지만, 정확한 원인을 끝까지 규명하지는 못했습니다.
 
-#### 시도 4: spy.properties — P6Spy 네이티브 설정
+#### 시도 4: spy.properties, P6Spy 네이티브 설정
 
-Spring Boot 자동 설정을 통한 세 번의 시도가 모두 실패한 뒤, 접근 방식을 바꿨습니다. `p6spy-spring-boot-starter`를 경유하지 않고, P6Spy가 직접 읽는 네이티브 설정 파일을 사용하기로 했습니다.
+앞선 시도가 모두 실패한 뒤, 접근 방식을 바꿨습니다. `p6spy-spring-boot-starter`를 경유하지 않고, P6Spy가 직접 읽는 네이티브 설정 파일을 사용하기로 했습니다.
 
 P6Spy는 클래스패스에서 `spy.properties`라는 파일을 직접 찾아서 읽습니다. \
 이 파일은 Spring Boot의 프로퍼티 바인딩을 거치지 않고, P6Spy의 `P6SpyOptions.load()`가 직접 파싱합니다.
@@ -399,11 +399,11 @@ sqlexpression=(?i)^(?!select).*$
 
 `filter=true`로 필터링을 활성화하고, `sqlexpression`에 "SELECT로 시작하지 않는 SQL만 매칭"하는 정규식을 설정했습니다.
 
-결과적으로 SELECT 쿼리가 완전히 사라지고, INSERT/UPDATE/DELETE만 로그에 남았습니다.
+**결과: 성공.** SELECT 쿼리가 완전히 사라지고, INSERT/UPDATE/DELETE만 로그에 남았습니다.
 
 #### 왜 spy.properties는 동작했는가
 
-핵심은 **설정이 읽히는 시점과 경로**의 차이입니다.
+차이는 **설정을 읽는 시점과 경로**에 있었습니다.
 
 ```
 [Spring Boot 자동 설정 경로 (시도 1~3)]
@@ -433,9 +433,9 @@ Pattern.matches(sqlexpression, sql)
   "insert ..." → 매칭됨 → formatMessage → logText → 로그 출력
 ```
 
-## 결론. 로그 정책에서 배운 것들
+## 결론: 로그 정책에서 배운 것들
 
-글에서 다룬 내용을 하나의 그림으로 정리하면 다음과 같습니다.
+글에서 다룬 내용을 한 그림으로 정리하면 다음과 같습니다.
 
 ```
 HTTP 요청
@@ -457,15 +457,15 @@ HTTP 요청
 
 이번 리팩토링을 하면서 느낀 점은 다음과 같습니다.
 
-* **로그는 "켜는 것"보다 "끄는 것"이 더 어렵고, 더 중요한 설계 결정:** 모든 걸 켜두는 건 쉽습니다. 하지만 어떤 로그가 불필요한지 판단하려면 서비스의 특성, 환경별 요구사항, 모니터링 전략을 이해해야 합니다.
-* **HTTP 계층과 SQL 계층은 독립적으로 관리:** Logbook에서 제외되도 P6Spy의 그대로 남기 때문에\
-  각 계층의 로그는 각 계층의 도구로 필터링해야 합니다. 이 당연한 사실을 실제로 겪어보고 나서야 체감했습니다.
-* **Spring Boot 자동 설정 위에서 동작하는 라이브러리는, 네이티브 설정과의 우선순위를 반드시 확인** P6Spy처럼 자체 설정 파일(`spy.properties`)을 가진 라이브러리는 Spring Boot의 프로퍼티 바인딩과 충돌할 수 있습니다. \
-  공식 문서에 답이 없을 때, `javap -c -p`로 바이트코드를 직접 확인하는 것이 가장 확실한 디버깅 방법이었습니다.\
-  물론 좀더 스프링스러운 트래킹이 가능하지 않을까 생각도 해봤습니다.
-* **로그 정책은 계속해서 관리:** 서비스가 성장하면 로그 정책도 함께 성장해야 한다 생각합니다.\
-  이번에 정리한 설정도 트래픽 패턴이 바뀌거나 모니터링 도구가 추가되면 다시 손볼 필요가 있을거라 확신합니다. \
-  중요한 것은 "왜 이렇게 설정했는지"를 기록해두는 것이라 생각합니다.&#x20;
+* **로그는 "켜는 것"보다 "끄는 것"이 더 어려운 설계 결정이다:** 모든 걸 켜 두는 건 쉽습니다. 하지만 어떤 로그가 불필요한지 판단하려면 서비스의 특성, 환경별 요구사항, 모니터링 전략을 이해해야 합니다.
+* **HTTP 계층과 SQL 계층은 따로 관리해야 한다:** Logbook에서 제외돼도 P6Spy 로그는 그대로 남기 때문에, \
+  각 계층의 로그는 각 계층의 도구로 걸러야 합니다. 당연한 사실인데, 직접 겪어 보고 나서야 체감했습니다.
+* **Spring Boot 자동 설정 위에서 동작하는 라이브러리는 네이티브 설정과의 우선순위를 확인해야 한다:** P6Spy처럼 자체 설정 파일(`spy.properties`)을 가진 라이브러리는 Spring Boot의 프로퍼티 바인딩과 충돌할 수 있습니다. \
+  공식 문서에 답이 없을 때는 `javap -c -p`로 바이트코드를 직접 확인하는 것이 가장 확실한 디버깅 방법이었습니다.\
+  물론 좀 더 스프링다운 방식으로 추적할 수는 없었을까 하는 아쉬움도 남습니다.
+* **로그 정책은 계속 관리해야 한다:** 서비스가 성장하면 로그 정책도 함께 바뀌어야 한다고 생각합니다.\
+  이번에 정리한 설정도 트래픽 패턴이 바뀌거나 모니터링 도구가 추가되면 다시 손봐야 할 겁니다. \
+  그래서 "왜 이렇게 설정했는지"를 기록해 두는 것이 중요하다고 생각합니다.&#x20;
 
 
 
