@@ -31,7 +31,7 @@
   * [Map의 특성 및 성능](study/java/map.md)
   * [StringBuilder, StringBuffer, String 특성](study/java/stringbuilder-stringbuffer-string.md)
 * [📠 JVM](study/jvm.md)
-* [JWT🎫](study/jwt/README.md)
+* [🎫 JWT](study/jwt/README.md)
   * [JWT with Java Spring 프로젝트 만들기(1) 토큰 생성](study/jwt/jwt-with-java-spring-1.md)
 * [노드 예약 리소스 비용 (feat. k8s 1.29)](study/feat.-k8s-1.29.md)
 
