@@ -111,7 +111,7 @@ GET /api/v1/products?productName=테스트&size=20&page=0
 | 100개 브랜드에 10만 | X      | 953ms |
 | 100개 브랜드에 10만 | O      | 351ms |
 
-인덱스 자체는 걸려 있지만 사실상 인덱스 없는 케이스와 동일한 응답 결과가 나왔습니다. \
+인덱스가 걸려 있는데도 850ms로, 인덱스 없이 조회한 경우(953ms)와 큰 차이가 없었습니다. 반면 브랜드가 고르게 분포된 경우에는 같은 인덱스로 351ms까지 줄었습니다. \
 \
 인덱스가 걸려 있다는 전제로 케이스별로 정리하면 다음과 같습니다.
 
@@ -450,12 +450,16 @@ public List<ProductMVSyncDto> findChangedProductsForSync(ZonedDateTime lastBatch
 ```java
 @Transactional
 public BatchUpdateResult syncMaterializedView() {
+    ZonedDateTime syncStartedAt = ZonedDateTime.now(); // 조회 전에 기준 시각을 잡아 둔다
     List<ProductMVSyncDto> changed = mvRepository.findChangedProductsForSync(lastBatchTime);
 
-    // 기존 MV 조회
+    List<Long> productIds = changed.stream().map(ProductMVSyncDto::getProductId).toList();
     Map<Long, ProductMaterializedViewEntity> existing =
-        mvRepository.findByIdIn(productIds).stream()
+        mvRepository.findByProductIdIn(productIds).stream()
             .collect(toMap(ProductMaterializedViewEntity::getProductId, mv -> mv));
+
+    Set<Long> changedProductIds = new HashSet<>();
+    Set<Long> affectedBrandIds = new HashSet<>();
 
     for (ProductMVSyncDto dto : changed) {
         ProductMaterializedViewEntity mv = existing.get(dto.getProductId());
@@ -466,12 +470,17 @@ public BatchUpdateResult syncMaterializedView() {
         } else if (ProductMaterializedViewEntity.hasActualChangesFromDto(mv, dto)) {
             // 실제 값이 바뀐 경우에만 업데이트
             syncMVFromDto(mv, dto);
+        } else {
+            continue; // 실제 변경이 없으면 캐시도 건드리지 않는다
         }
+        changedProductIds.add(dto.getProductId());
+        affectedBrandIds.add(dto.getBrandId());
     }
 
-    lastBatchTime = ZonedDateTime.now();
+    // 조회 이후 시각(now)을 쓰면 조회와 now() 사이에 커밋된 변경이 영영 누락된다
+    lastBatchTime = syncStartedAt;
+    return new BatchUpdateResult(changedProductIds, affectedBrandIds);
 }
-
 ```
 
 #### 3-4. MV 위에 캐시를 입힌 조회 흐름
@@ -619,7 +628,7 @@ MV와 인덱스, 캐시를 조합할 때는 다음 기준을 따랐습니다.
 
 제가 좋아요 기능을 구현하면서 겪은 문제는 이 셋이 섞여 있었습니다.
 
-* **인덱스 문제**: like\_count 인덱스를 걸어도 카디널리티가 낮아서 효과가 미미
+* **인덱스 문제**: brand\_id 인덱스를 걸어도, 한 브랜드에 데이터가 몰리면 카디널리티가 낮아 효과가 미미
 * **캐시 문제**: 핫 구간(1페이지 인기순)에만 집중하지 않고, 페이지네이션 전체를 캐싱하려 함
 * **MV 문제**: 매번 Product + Brand + Like를 조인해서 조회하는 비용
 
