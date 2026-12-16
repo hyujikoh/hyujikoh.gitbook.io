@@ -47,7 +47,7 @@ layout:
 
 "이 객체는 무엇을 하고 누구와 대화하는가"라는 질문으로 도메인 설계를 단순하게 풀어낸 글.
 
-#### [좋아요로 시작된 인덱스·캐시·MV 구조 개선 여정](engineering/mv.md)
+#### [좋아요로 시작된 인덱스·캐시·MV 구조 개선기](engineering/mv.md)
 
 2025-12-10 · DB · Caching · Performance
 
