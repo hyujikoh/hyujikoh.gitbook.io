@@ -6,29 +6,29 @@ tags:
 
 # @Scheduled 스레드 테스트
 
-## 작성하게 된 이유..
+## 작성하게 된 이유
 
-나름 운영한지 5년이 넘은 솔루션은 Spring Boot 기반 서버로 만들어졌고, 이 솔루션에는 알림 관리, 보고서 생성, 데이터 업데이트 등 다양한 단위 작업을 위한 스케줄러가 다양한 주기로 운영되고 있었습니다. 평화롭다면 평화롭게? 운영되는 이 솔루션에서 어느순간 스케줄러가 일부 동작하지 않게 되었습니다.&#x20;
+운영한 지 5년이 넘은 솔루션은 Spring Boot 기반 서버로, 알림 관리, 보고서 생성, 데이터 업데이트 같은 작업을 위한 스케줄러가 여러 주기로 돌고 있었습니다. 나름 평화롭게 운영되던 이 솔루션에서, 어느 순간 스케줄러 일부가 동작하지 않기 시작했습니다.&#x20;
 
 #### 문제 현상
 
 1. **전체 스케줄러 중단**: 특정 시점 이후부터 모든 스케줄러가 동작하지 않음
-   1. 특정 날짜에서 부터 스케줄링 기반 결과물이 쌓이지 않는것이 확인 되었습니다.
-2. **재부팅 후 일회성 실행**: 서버 재시작 후 1회만 실행되고 반복 실행 안됨 (1번 현상 재 반복)
-   1. 문제는 재부팅을 했을때 최초 1 회는 되었지만, 동일하게 스케줄링이 안되는 현상이 재 반복 되었습니다.&#x20;
+   1. 특정 날짜부터 스케줄링 결과물이 쌓이지 않는 것을 확인했습니다.
+2. **재부팅 후 일회성 실행**: 서버 재시작 후 1회만 실행되고 반복 실행 안 됨 (1번 현상 반복)
+   1. 재부팅하면 처음 1회는 실행되지만, 이후 다시 스케줄링이 멈추는 현상이 반복되었습니다.&#x20;
 
-이리저리 분석하여 원인을 찾아본 결과 특정 스케줄러가 blocking 이 되면서 다른 스케줄러가 실행이 안되는 결과에 도달하게 되었습니다. (블로킹이 되었던 솔루션은 외부 솔루션과 연계되어있던 상황이라 무한정 대기가 되어있던 상황이었습니다. 즉각적으로 로직은 수정을 하였습니다.)
+원인을 분석해 보니, 특정 스케줄러가 블로킹되면서 다른 스케줄러가 실행되지 못하고 있었습니다. (블로킹된 스케줄러는 외부 솔루션과 연계된 작업이라 무한정 대기하고 있었고, 해당 로직은 바로 수정했습니다.)
 
 #### 원인 분석: @Scheduled의 단일 스레드 특성
 
 **Spring @Scheduled의 기본 동작**이 문제의 원인이었습니다:
 
-* **default 설정으로 scheduler 는  단일 스레드**로 모든 스케줄러를 실행 및 운영한다.
+* **기본 설정에서는 단일 스레드**로 모든 스케줄러를 실행한다.
 * 하나의 작업이 지연되면 전체 스케줄러 대기
 
-이 문제를 실증적으로 검증하기 위해 테스트 환경을 구축 및 검증하기로 결정했습니다.
+이 문제를 직접 확인하기 위해 테스트 환경을 만들어 검증해 보기로 했습니다.
 
-### 🛠️ 기술 스택 선택 <a href="#undefined" id="undefined"></a>
+### 기술 스택 선택 <a href="#undefined" id="undefined"></a>
 
 #### TinyLog - 경량화된 로깅
 
@@ -38,30 +38,30 @@ tags:
 * **성능**: 빠른 로그 처리 속도
 * **단순함**: 간단한 설정으로 원하는 로그 포맷 구성
 
-예전부터 알고있던 오픈소스 기반 로깅 방식이지만, 이번에 테스트 기반으로 빠른 로깅을 하기 위해 한번 사용을 해봤습니다. 사용해본 후기로는 기존에 많이 사용하던 slf4j 보다 빠르다는 체감이 든거 같았습니다..
+예전부터 알고 있던 오픈소스 로깅 라이브러리인데, 이번 테스트에서 가볍게 로그를 남기려고 처음 써 봤습니다. 써 보니 기존에 쓰던 SLF4J + Logback 조합보다 빠르다는 느낌을 받았습니다.
 
 ```
 [tinylog.properties]
 writer        = console # 로그를 기록 및 노출하는 방식 설정, 원하면 파일로도 설정할 수 있다.
-writer.format = {date: HH:mm:ss.SSS} [{thread}] {level}: {message} # 로그 포멧팅의 방식
-level         = debug # 로그를 최소 디버스 레벨 이하인 들만 출력함 
+writer.format = {date: HH:mm:ss.SSS} [{thread}] {level}: {message} # 로그 포매팅 방식
+level         = debug # debug 레벨 이상의 로그만 출력함 
 ```
 
 #### Awaitility - 비동기 테스트
 
-스케줄러와 같은 **시간 기반 비동기 작업** 테스트를 위해 **Awaitility** 도입:
+스케줄러 같은 **시간 기반 비동기 작업**을 테스트하기 위해 **Awaitility**를 도입했습니다.
 
 * **조건 기반 대기**: 고정 시간 대신 조건 만족까지 대기
 * **테스트 안정성**: 타이밍 문제로 인한 테스트 실패 방지
 * **가독성**: DSL 방식으로 직관적인 테스트 코드
 
-이후에 멀티스레드 기반으로 테스트를 할때, 비동기 작업에 대해서 테스트의 정합성을 높이기 위해 이리저리 찾아보다 해당 라이브러리를 확인 및 발견하여 사용하게 되었습니다.
+멀티스레드 환경에서 비동기 작업 테스트의 정확도를 높일 방법을 찾다가 이 라이브러리를 알게 되어 사용했습니다.
 
 ```gradle
 testImplementation 'org.awaitility:awaitility:4.2.0'
 ```
 
-## 📝 테스트 시나리오 설계 <a href="#undefined" id="undefined"></a>
+## 테스트 시나리오 설계 <a href="#undefined" id="undefined"></a>
 
 #### 목적
 
@@ -74,7 +74,7 @@ testImplementation 'org.awaitility:awaitility:4.2.0'
 * **테스트 시간**: 총 10초간 관찰
 * **예상 결과**: 단일 스레드로 인한 순차 실행 확인
 
-### 🧪 1단계 : 테스트 환경 구축 및 싱글 스레드 테스트 코드 작성 <a href="#undefined" id="undefined"></a>
+## 1단계: 테스트 환경 구축 및 싱글 스레드 테스트 코드 작성 <a href="#undefined" id="undefined"></a>
 
 #### 프로젝트 설정
 
@@ -232,12 +232,12 @@ public class SchedulerService {
 }
 ```
 
-#### 🔬 Awaitility를 활용한 테스트 코드 <a href="#awaitility" id="awaitility"></a>
+#### Awaitility를 활용한 테스트 코드 <a href="#awaitility" id="awaitility"></a>
 
 #### 통합 테스트 구성
 
 ```java
-java@SpringBootTest
+@SpringBootTest
 @TestPropertySource(properties = {
         "logging.level.com.scheduler.schedulerproject=DEBUG"
 })
@@ -314,8 +314,8 @@ public class SchedulerTest {
 
 #### 3. **현실적인 기대값 설정**
 
-```
-java// 단일 스레드 환경에서의 계산
+```java
+// 단일 스레드 환경에서의 계산
 // Task1(1초) + Task2(2초) + Task3(3초) = 6초 사이클
 // 10초 동안 1.6사이클 정도 실행 가능
 verify(spyService, atLeast(1)).executeTask1();  // 최소 1회
@@ -323,27 +323,27 @@ verify(spyService, atLeast(1)).executeTask2();  // 최소 1회
 verify(spyService, atLeast(1)).executeTask3();  // 최소 1회
 ```
 
-#### 🎯 테스트 결과 및 검증 <a href="#undefined" id="undefined"></a>
+### 테스트 결과 및 검증 <a href="#undefined" id="undefined"></a>
 
-### 실행 결과 확인
+#### 실행 결과 확인
 
 테스트를 통해 **단일 스레드 환경에서 각 스케줄러가 최소 1회씩은 실행됨을 보장**할 수 있었습니다.
 
-### 핵심 발견사항
+#### 핵심 발견사항
 
 1. **순차 실행**: 모든 스케줄러가 하나의 스레드에서 순차적으로 실행
 2. **블로킹 현상**: 긴 작업이 다른 스케줄러의 실행을 지연시킴
 3. **예측 가능한 패턴**: 단일 스레드 특성으로 인한 일정한 실행 패턴
 
-## 🚨 2단계: 블로킹 상황 테스트 - 장시간 실행 스케줄러의 영향 <a href="#id-2" id="id-2"></a>
+## 2단계: 블로킹 상황 테스트, 장시간 실행 스케줄러의 영향 <a href="#id-2" id="id-2"></a>
 
-### 🎯 테스트 목적 <a href="#undefined" id="undefined"></a>
+### 테스트 목적 <a href="#undefined" id="undefined"></a>
 
-첫 번째 테스트에서 단일 스레드 환경에서의 기본 동작을 확인했다면, 이번에는 **실제 운영 환경에서 발생했던 문제 상황을 재연 하고자 했습니다**.
+첫 번째 테스트에서 단일 스레드 환경의 기본 동작을 확인했다면, 이번에는 **실제 운영 환경에서 발생했던 문제 상황을 재현하려고 했습니다**.
 
-특정 스케줄러가 **30초 동안 장시간 실행**되어 다른 모든 스케줄러의 실행을 차단하는 기대결과를 얻기 위해 테스트를 작성하였습니다.
+특정 스케줄러가 **30초 동안 실행**되면서 다른 모든 스케줄러의 실행을 막는 상황을 만들기 위해 테스트를 작성했습니다.
 
-테스트를 위한 스케줄러 메소드는 다음과 같이 작성하였습니다.&#x20;
+테스트용 스케줄러 메서드는 다음과 같습니다.&#x20;
 
 ```java
 // SchedulerService.java
@@ -370,7 +370,7 @@ public void executeTask4() {
 }
 ```
 
-스케줄러 등록
+스케줄러 등록:
 
 ```java
 //MyScheduler.java
@@ -388,7 +388,7 @@ public void scheduler4() {
 * **30초 작업**: 한 번 실행되면 30초 동안 스레드 점유
 * **결과**: 첫 실행 후 다른 모든 스케줄러가 대기 상태
 
-#### 🧪 블로킹 상황 테스트 코드 <a href="#undefined" id="undefined"></a>
+#### 블로킹 상황 테스트 코드 <a href="#undefined" id="undefined"></a>
 
 ```java
 @Test
@@ -431,7 +431,7 @@ verify(spyService, never()).executeTask2();
 verify(spyService, never()).executeTask3();
 ```
 
-* **목적**: 특정 메서드가 **한 번도 호출되지 않았음**을 검증하는 `mockito.never()` 를 이용해  Task4가 스레드를 점유하는 동안 다른 작업들이 실행되지 않음을 보장하는 테스트를 작성하였습니다.&#x20;
+* **목적**: 메서드가 **한 번도 호출되지 않았음**을 검증하는 Mockito의 `never()`로, Task4가 스레드를 점유하는 동안 다른 작업이 실행되지 않는지 확인했습니다.&#x20;
 
 2\. **타이밍 설계**
 
@@ -446,13 +446,13 @@ verify(spyService, never()).executeTask3();
 
 <figure><img src="../../../.gitbook/assets/image (3).png" alt=""><figcaption></figcaption></figure>
 
-**테스트 결과** 다음과 같이 Task4가 스레드를 점유하고 10초 동안 다른 작업들이 한 번도 실행되지 않고,  **단일 스레드 스케줄러의 블로킹 현상을 재연하였습니다.**
+테스트 결과, Task4가 스레드를 점유한 10초 동안 다른 작업은 한 번도 실행되지 않았습니다. **단일 스레드 스케줄러의 블로킹 현상을 재현한 것입니다.**
 
 
 
-## ✅  3단계: 멀티스레드 스케줄러 구현 및 검증 <a href="#id-3" id="id-3"></a>
+## 3단계: 멀티스레드 스케줄러 구현 및 검증 <a href="#id-3" id="id-3"></a>
 
-#### 🔧 멀티스레드 스케줄러 설정 <a href="#undefined" id="undefined"></a>
+#### 멀티스레드 스케줄러 설정 <a href="#undefined" id="undefined"></a>
 
 #### Profile 기반 스케줄러 구성
 
@@ -487,7 +487,7 @@ public class SchedulerMultiThreadConfig {
 * 기존 스케줄러 개수와 동일한 수준으로 설정
 
 {% hint style="info" %}
-사실 적당한 수준에 스레드를 지정하는게 맞습니다. 현재는 테스트 때문에 넉넉하게 스레드로 지정하였지만, 각 프로젝트와 서비스에 맞게 적절한 스레드를 스케줄러 작업에 사용할수 있도록 구성하는게 좋습니다.
+스레드 수는 적당한 수준으로 정하는 것이 맞습니다. 여기서는 테스트를 위해 넉넉하게 잡았지만, 실제로는 프로젝트와 서비스에 맞는 스레드 수를 스케줄러에 할당하는 것이 좋습니다.
 {% endhint %}
 
 #### 3. **스레드 이름 지정**
@@ -495,7 +495,7 @@ public class SchedulerMultiThreadConfig {
 * `setThreadNamePrefix("scheduler-multi-")`: 로그 추적 용이
 * 멀티스레드 환경에서 어떤 스레드가 실행 중인지 명확히 구분
 
-### 🧪 멀티스레드 환경 테스트 구성 <a href="#undefined" id="undefined"></a>
+### 멀티스레드 환경 테스트 구성 <a href="#undefined" id="undefined"></a>
 
 #### 테스트 클래스 설정
 
@@ -529,7 +529,7 @@ class MultiThreadSchedulerTests {
 * 스레드별 실행 과정을 상세히 관찰
 * 병렬 실행 여부 확인 가능
 
-### 🎯 멀티스레드 검증 테스트 <a href="#undefined" id="undefined"></a>
+### 멀티스레드 검증 테스트 <a href="#undefined" id="undefined"></a>
 
 #### 1. 정상 동작 테스트
 
@@ -592,8 +592,8 @@ void testScheduledTasksWith30sTask(){
 
 #### 단일 스레드 환경 (as-is)
 
-```
-java// 모든 작업이 실행되지 않음
+```java
+// 모든 작업이 실행되지 않음
 verify(spyService, never()).executeTask1();
 verify(spyService, never()).executeTask2();
 verify(spyService, never()).executeTask3();
@@ -611,11 +611,9 @@ verify(spyService, atLeast(1)).executeTask3();   // 3초 작업 - 실행됨
 
 
 
-이렇게 작성한 테스트 코드를 명확하게 구분하기 위해 각각 이전 테스트 코드는 다음과 같이 수정하였습니다.&#x20;
+두 환경의 테스트를 명확하게 구분하기 위해 이전 코드도 다음과 같이 수정했습니다.&#x20;
 
 ```java
-// Some code
-
 @Configuration
 @EnableScheduling
 @Profile("single")
@@ -626,7 +624,6 @@ public class SchedulerConfig {
 
 
 ```java
-// Some code
 @SpringBootTest
 @TestPropertySource(properties = {
         "logging.level.com.scheduler.schedulerproject=DEBUG"
@@ -638,7 +635,7 @@ class MultiThreadSchedulerTests {
 
 
 
-이렇게 하고 각각 통합으로 테스트를 실행했을때 다음과 같은 테스트 결과가 나옵니다.&#x20;
+이렇게 구성한 뒤 두 테스트를 함께 실행한 결과는 다음과 같습니다.&#x20;
 
 <figure><img src="../../../.gitbook/assets/image (85).png" alt=""><figcaption></figcaption></figure>
 
@@ -646,22 +643,21 @@ class MultiThreadSchedulerTests {
 
 ## 후기
 
-해당 프로젝트는 다음과 같이 기록 하였다&#x20;
+테스트 프로젝트는 아래에 올려 두었다.&#x20;
 
-프로젝트 링크 :   [https://github.com/hyujikoh/shcedulder-test-project](https://github.com/hyujikoh/shcedulder-test-project)
+프로젝트 링크: [https://github.com/hyujikoh/shcedulder-test-project](https://github.com/hyujikoh/shcedulder-test-project)
 
-어떻게 보면 단순하고 기본적인 내용이지만, 한번 트러블에 대한걸 정리 할겸 작성하고 기록하는 시간을 가져봤다.&#x20;
+어떻게 보면 단순하고 기본적인 내용이지만, 겪은 문제를 정리할 겸 기록으로 남겨 봤다.&#x20;
 
 
 
-해당 내용의 3줄 요약은 다음과 같다&#x20;
+세 줄로 요약하면 다음과 같다.&#x20;
 
 1\. 스케줄링은 기본적으로 단일 스레드다
 
-2\. 멀티 스레드로 해도 되지만 각 서비스의 스케줄링의 중요도에 따라 조절을 하자.&#x20;
+2\. 멀티스레드로 바꿀 수 있지만, 서비스별 스케줄링의 중요도에 맞게 조절하자.&#x20;
 
-3\. 비동기 작업에 대한 테스트 코드를 통해 정합성을 체크했지만, 비동기 작업의 테스트를 보다 \
-면밀하게 할수 있는 기회가 있으면 좋겠다.
+3\. 테스트 코드로 비동기 작업을 검증했지만, 비동기 테스트를 더 면밀하게 다뤄 볼 기회가 있으면 좋겠다.
 
 
 
