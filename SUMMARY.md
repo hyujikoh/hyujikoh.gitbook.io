@@ -15,7 +15,7 @@
 * [Resilience4j 서킷 브레이커, 정말 내 서비스에서 제대로 동작하는가](engineering/circuitbreaker.md)
 * [👓 ELK](engineering/elk/README.md)
   * [ELK 구축 (1) - APM Agent 이용한 모니터링](engineering/elk/elk-1.md)
-* [우리 배치는 정말 필요해서 만든건가?](engineering/spring-batch.md)
+* [우리 배치는 정말 필요해서 만든 건가?](engineering/spring-batch.md)
 * [Lighthouse 를 이용한 문제 정의 및 랜더링 속도 개선](engineering/lighthouse.md)
 * [DDD, 이제는 쉽게: 책임과 관계로 풀어낸 도메인 설계 원칙](engineering/ddd.md)
 * [단위 테스트가 많을수록 좋을까? 피라미드 vs 트로피, 우리 팀에 맞는 전략 찾기](engineering/vs.md)
