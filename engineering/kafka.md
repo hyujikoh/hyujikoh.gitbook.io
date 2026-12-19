@@ -548,7 +548,7 @@ session.timeout.ms=60s (안정적 재연결)
 
 동시성 처리 기법은 이전 글에서 비교해 봤고, 그 결과에 따라\
 **ConcurrentHashMap + ReentrantLock**을 적용했습니다. \
-(관련 글: [멱등성에서 시작해 동시성까지 제어해야할 문제를 정의](concurrency_idempotent.md))
+(관련 글: [멱등성에서 시작해 동시성까지 제어해야 할 문제를 정의](concurrency_idempotent.md))
 
 ```java
 @Service
