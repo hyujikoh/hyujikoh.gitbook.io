@@ -5,7 +5,7 @@
 ## Engineering
 
 * [우리 서비스는 Lock이 정말 필요한가? - 동시성 제어의 선택과 트레이드오프](engineering/lock.md)
-* [멱등성에서 시작해 동시성까지 제어해야할 문제를 정의](engineering/concurrency_idempotent.md)
+* [멱등성에서 시작해 동시성까지 제어해야 할 문제를 정의](engineering/concurrency_idempotent.md)
 * [좋아요로 시작된 인덱스·캐시·MV 구조 개선기](engineering/mv.md)
 * [적절한 상황에 적절한 도구 사용 (Redis ZSET)](engineering/redis-z-set.md)
 * [@Scheduled 스레드 테스트](engineering/scheduled.md)
