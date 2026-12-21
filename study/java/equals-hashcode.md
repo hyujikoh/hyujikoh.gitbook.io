@@ -78,7 +78,7 @@ public boolean equals(Object anObject) {
 
 
 
-결과적으로 @Override 를 통해서 equals 를 재정의함으로서 원하는 방식을 사용 가능하게 한다.
+결과적으로 @Override 를 통해서 equals 를 재정의함으로써 원하는 방식을 사용 가능하게 한다.
 
 
 

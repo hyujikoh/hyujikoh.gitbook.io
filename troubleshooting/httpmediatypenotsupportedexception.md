@@ -96,7 +96,7 @@ By default, **the type we annotate with the&#x20;**_**@RequestBody**_**&#x20;ann
 
 #### 클라이언트에서 요청 을 json 으로 수정
 
-1. 간단한 해결방법이다. 그냥 `content type = application/json`  으로 타입 변경을 함으로서 서버에 공수를 안들게 할 수 있다.
+1. 간단한 해결방법이다. 그냥 `content type = application/json`  으로 타입 변경을 함으로써 서버에 공수를 안들게 할 수 있다.
 2. 만약 별다른 연계 api 가 없는 상황에서는 이 방법으로 하는것이 정답이지만, 해당 기능은 외부 API 와 연계되는 부분이라서 내가 자체적으로 클라이언트 요청을 수정할 수 없는 상황이다.
 
 #### 서버의 dto 를 json 대신 다른 방식으로 수정
@@ -123,7 +123,7 @@ public BaseResponse<AuthenticationInfo> createAdminLogin(PostLoginReq postLoginR
 ```
 
 * 이후에 문제가 되었던 부분이 queryParams 으로 할 경우에 특수문자(ex. +, \* ,$ , ! 등등) 가 제대로 encoding 이 안되는 문제가 발생하였다. 또한 보안과 관련된 부분에 영향을 미쳤기때문에, 해당 방식으로 진행하는것은 포기하였다.
-* 결국 하나의 통합 api를 json dto 를 받는 인증/인가 api 와 content-type 에 크게 영향을 받지않는 api 로 분리함으로서 오류 케이스를 해결하였다.
+* 결국 하나의 통합 api를 json dto 를 받는 인증/인가 api 와 content-type 에 크게 영향을 받지않는 api 로 분리함으로써 오류 케이스를 해결하였다.
 
 
 

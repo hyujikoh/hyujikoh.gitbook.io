@@ -175,7 +175,7 @@ private SecretKey getSigningKey() {
 
 
 
-이렇게 작성된 utils 의 createJwt 메소드는 다음과 같이 셋팅이 되었다.
+이렇게 작성된 utils 의 createJwt 메소드는 다음과 같이 세팅이 되었다.
 
 
 
