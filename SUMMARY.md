@@ -116,6 +116,10 @@
 
 ## non-publish-article
 
+```yaml
+hidden: true
+```
+
 * [Tech](non-publish-article/tech/README.md)
   * [내 카프카는 정말 쓸 값어치가 있는것일까?](non-publish-article/tech/kafka-worth-it.md)
   * [로키 그라파나 구축 여정기](non-publish-article/tech/loki-grafana-journey.md)
