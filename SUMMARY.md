@@ -13,8 +13,6 @@
 * [Kafka 이벤트 파이프라인 구축: 로컬 이벤트에서 글로벌로](engineering/kafka.md)
 * [어플리케이션 로그, 줄여야 보인다: Logbook과 P6Spy 리팩토링으로 로그 정리](engineering/logbook-p6spy.md)
 * [Resilience4j 서킷 브레이커, 정말 내 서비스에서 제대로 동작하는가](engineering/circuitbreaker.md)
-* [👓 ELK](engineering/elk/README.md)
-  * [ELK 구축 (1) - APM Agent 이용한 모니터링](engineering/elk/elk-1.md)
 * [우리 배치는 정말 필요해서 만든 건가?](engineering/spring-batch.md)
 * [Lighthouse 를 이용한 문제 정의 및 랜더링 속도 개선](engineering/lighthouse.md)
 * [DDD, 이제는 쉽게: 책임과 관계로 풀어낸 도메인 설계 원칙](engineering/ddd.md)
@@ -23,6 +21,8 @@
 
 ## Study
 
+* [👓 ELK](study/elk/README.md)
+  * [ELK 구축 (1) - APM Agent 이용한 모니터링](study/elk/elk-1.md)
 * [☕ Java](study/java/README.md)
   * [Java 구글 드라이브 파일 링크를 통해 파일 다운로드](study/java/java.md)
   * [equals , hashCode 란?](study/java/equals-hashcode.md)
